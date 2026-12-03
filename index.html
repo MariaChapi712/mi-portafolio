@@ -1,24 +1,553 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>María Chapi | Ingeniería en Computación</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
-    .card { background: #1e293b; padding: 40px; border-radius: 16px; max-width: 500px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
-    h1 { color: #38bdf8; margin-bottom: 8px; }
-    p { color: #cbd5e1; line-height: 1.6; }
-    .tag { display: inline-block; background: #0284c7; color: white; padding: 6px 14px; border-radius: 20px; font-size: 0.9rem; margin: 15px 0; }
-    .btn { display: inline-block; margin-top: 20px; padding: 12px 24px; background: #10b981; color: #0f172a; font-weight: bold; text-decoration: none; border-radius: 8px; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bio Digital</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #080d12;
+            color: #e6efec;
+            font-family: system-ui, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Fondo tecnológico */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(#8cb9af09 1px, transparent 1px),
+                linear-gradient(90deg, #8cb9af09 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(black, transparent);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+            padding: 0 6vw;
+            position: relative;
+        }
+
+        /* Encabezado */
+        header {
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #ffffff15;
+        }
+
+        .brand {
+            font-size: 13px;
+            font-weight: 650;
+            letter-spacing: 3px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            width: 26px;
+            height: 26px;
+            border: 1px solid #86e0bc;
+            transform: rotate(45deg);
+            display: grid;
+            place-items: center;
+        }
+
+        .logo::after {
+            content: "";
+            width: 10px;
+            height: 10px;
+            border: 1px solid #86e0bc;
+        }
+
+        .status {
+            font: 11px monospace;
+            letter-spacing: 1.5px;
+            color: #91aaa5;
+            display: flex;
+            gap: 9px;
+            align-items: center;
+        }
+
+        .status::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            background: #8ef0bb;
+            border-radius: 50%;
+            box-shadow: 0 0 14px #8ef0bb;
+            animation: pulse 2s infinite alternate;
+        }
+
+        /* Contenido principal */
+        .hero {
+            min-height: calc(100vh - 155px);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 30px;
+            padding: 48px 0;
+        }
+
+        .subtitle {
+            font: 12px monospace;
+            letter-spacing: 2px;
+            color: #91d4b8;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .subtitle::before {
+            content: "";
+            width: 30px;
+            height: 1px;
+            background: #91d4b8;
+        }
+
+        h1 {
+            font-size: clamp(3rem, 6.8vw, 7rem);
+            letter-spacing: -0.065em;
+            line-height: 0.96;
+            margin: 28px 0;
+            font-weight: 550;
+        }
+
+        h1 span {
+            color: #9bdfc3;
+        }
+
+        p {
+            max-width: 390px;
+            color: #9aa9ad;
+            line-height: 1.8;
+            font-size: 16px;
+        }
+
+        .content {
+            animation: appear 1.5s ease both;
+        }
+
+        /* Flor digital */
+        .visual {
+            position: relative;
+            aspect-ratio: 1;
+            display: grid;
+            place-items: center;
+            background: radial-gradient(
+                ellipse,
+                #213a3450,
+                transparent 65%
+            );
+            min-width: 0;
+        }
+
+        .visual svg {
+            width: 100%;
+            overflow: visible;
+        }
+
+        .orbit {
+            animation: spin 45s linear infinite;
+            transform-origin: 300px 300px;
+        }
+
+        .bloom {
+            animation: breathe 7s ease-in-out infinite;
+            transform-origin: 300px 245px;
+        }
+
+        .dot {
+            animation: pulse 3s ease-in-out infinite alternate;
+        }
+
+        .dot:nth-child(2n) {
+            animation-delay: 1s;
+        }
+
+        .label {
+            position: absolute;
+            font: 10px monospace;
+            color: #84a39b;
+            letter-spacing: 1.2px;
+        }
+
+        .top {
+            top: 7%;
+            right: 0;
+        }
+
+        .bottom {
+            bottom: 5%;
+            left: 0;
+        }
+
+        .corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: solid #55736d;
+            border-width: 1px 0 0 1px;
+            top: 0;
+            left: 0;
+        }
+
+        .corner.end {
+            top: auto;
+            left: auto;
+            bottom: 0;
+            right: 0;
+            border-width: 0 1px 1px 0;
+        }
+
+        /* Animaciones */
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes breathe {
+            50% {
+                transform: scale(1.045) rotate(2deg);
+            }
+        }
+
+        @keyframes pulse {
+            to {
+                opacity: 0.15;
+            }
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Pie de página */
+        footer {
+            border-top: 1px solid #ffffff15;
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            padding: 22px 0;
+            font: 10px monospace;
+            letter-spacing: 1.4px;
+            color: #81938f;
+        }
+
+        /* Adaptación para celulares */
+        @media (max-width: 720px) {
+            header {
+                height: 70px;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                padding: 45px 0 25px;
+            }
+
+            .visual {
+                max-width: 460px;
+                width: 100%;
+                margin: auto;
+            }
+
+            h1 {
+                font-size: clamp(3rem, 11vw, 5rem);
+            }
+
+            footer,
+            .status {
+                font-size: 9px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation: none !important;
+            }
+        }
+    </style>
 </head>
+
 <body>
-  <div class="card">
-    <h1>María Magdalena Chapi</h1>
-    <div class="tag">Estudiante de 9.º Semestre · Computación</div>
-    <p>Bienvenidos a mi espacio web oficial. Actualmente desarrollando mi proyecto de tesis: <strong>Ecuabiosfera: El Gran Censo de la Vida Salvaje</strong>.</p>
-    <a class="btn" href="https://github.com" target="_blank">Ver mi GitHub</a>
-  </div>
+
+    <div class="container">
+
+        <header>
+            <div class="brand">
+                <span class="logo"></span>
+                BIO / DIGITAL
+            </div>
+
+            <div class="status">
+                NATURALEZA + TECNOLOGÍA
+            </div>
+        </header>
+
+        <main class="hero">
+
+            <section class="content">
+
+                <div class="subtitle">
+                    DISEÑO · CIENCIA · INNOVACIÓN
+                </div>
+
+                <h1>
+                    Naturaleza<br>
+                    <span>digital.</span>
+                </h1>
+
+                <p>
+                    La precisión de la tecnología y la complejidad
+                    de la naturaleza en un mismo espacio.
+                </p>
+
+            </section>
+
+            <section class="visual">
+
+                <span class="corner"></span>
+                <span class="corner end"></span>
+
+                <span class="label top">
+                    ESTUDIO BOTÁNICO / 01
+                </span>
+
+                <span class="label bottom">
+                    GEOMETRÍA ORGÁNICA
+                </span>
+
+                <svg viewBox="0 0 600 600"
+                     role="img"
+                     aria-label="Flor digital animada">
+
+                    <defs>
+
+                        <linearGradient id="petal"
+                            x1="0%" y1="0%"
+                            x2="100%" y2="100%">
+
+                            <stop stop-color="#c6a8ff"/>
+
+                            <stop offset="100%"
+                                  stop-color="#77e5b6"/>
+
+                        </linearGradient>
+
+                        <radialGradient id="glow">
+
+                            <stop stop-color="#a5e6ce"
+                                  stop-opacity=".16"/>
+
+                            <stop offset="100%"
+                                  stop-color="#a5e6ce"
+                                  stop-opacity="0"/>
+
+                        </radialGradient>
+
+                        <!-- Forma geométrica del pétalo -->
+                        <g id="petalShape">
+
+                            <path
+                                d="M300 245
+                                   C230 207 218 113 300 57
+                                   C382 113 370 207 300 245Z"
+                                fill="#98d9c8"
+                                fill-opacity=".035"
+                                stroke="url(#petal)"
+                                stroke-width="1.4"/>
+
+                            <path
+                                d="M300 245 Q245 150 300 57
+                                   M300 245 Q355 150 300 57
+                                   M300 245 L300 57
+                                   M300 245 Q270 135 300 57
+                                   M300 245 Q330 135 300 57"
+                                fill="none"
+                                stroke="url(#petal)"
+                                stroke-width=".65"
+                                opacity=".65"/>
+
+                        </g>
+
+                    </defs>
+
+                    <!-- Iluminación -->
+                    <circle cx="300" cy="245" r="230"
+                            fill="url(#glow)"/>
+
+                    <!-- Círculos tecnológicos -->
+                    <g fill="none"
+                       stroke="#6b9a91"
+                       opacity=".25">
+
+                        <circle cx="300" cy="300" r="270"/>
+
+                        <circle cx="300" cy="300" r="247"
+                                stroke-dasharray="2 8"/>
+
+                        <circle cx="300" cy="245" r="190"/>
+
+                        <path d="M30 300H570 M300 30V570"
+                              stroke-dasharray="4 9"/>
+
+                    </g>
+
+                    <!-- Órbita animada -->
+                    <g class="orbit"
+                       fill="none"
+                       stroke="#8cd6bd"
+                       opacity=".6">
+
+                        <path
+                            d="M300 30
+                               A270 270 0 0 1 490 108
+                               M300 570
+                               A270 270 0 0 1 110 492"
+                            stroke-width="2"/>
+
+                        <circle cx="300" cy="30" r="4"
+                                fill="#b2ead6"/>
+
+                    </g>
+
+                    <!-- Tallo y hojas -->
+                    <g fill="none" stroke="#83cbb1">
+
+                        <path
+                            d="M300 245 Q270 385 310 545"
+                            stroke-width="2"/>
+
+                        <path
+                            d="M290 390
+                               Q180 420 139 327
+                               Q240 317 290 390
+
+                               M294 454
+                               Q400 335 462 391
+                               Q421 463 294 454"
+
+                            fill="#79d9aa"
+                            fill-opacity=".045"/>
+
+                        <path
+                            d="M139 327 Q218 369 290 390
+                               M462 391 Q374 420 294 454"
+                            opacity=".7"/>
+
+                        <path
+                            d="M155 340 L222 338
+                               M185 355 L237 353
+                               M427 403 L390 385
+                               M392 421 L355 408"
+                            opacity=".35"/>
+
+                    </g>
+
+                    <!-- Pétalos de la flor -->
+                    <g class="bloom">
+
+                        <use href="#petalShape"
+                             transform="rotate(0 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(45 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(90 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(135 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(180 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(225 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(270 300 245)"/>
+
+                        <use href="#petalShape"
+                             transform="rotate(315 300 245)"/>
+
+                        <!-- Centro de la flor -->
+                        <circle cx="300" cy="245" r="40"
+                                fill="#0e1b21"
+                                stroke="#b6e9d9"/>
+
+                        <circle cx="300" cy="245" r="29"
+                                fill="none"
+                                stroke="#b9a7ed"
+                                stroke-dasharray="2 5"/>
+
+                        <circle cx="300" cy="245" r="13"
+                                fill="#b0e6cf"
+                                fill-opacity=".15"
+                                stroke="#a5e7c8"/>
+
+                        <circle cx="300" cy="245" r="4"
+                                fill="#d8fff0"/>
+
+                    </g>
+
+                    <!-- Partículas luminosas -->
+                    <g fill="#a8e6d2">
+
+                        <circle class="dot"
+                                cx="83" cy="197" r="2"/>
+
+                        <circle class="dot"
+                                cx="492" cy="156" r="3"/>
+
+                        <circle class="dot"
+                                cx="122" cy="444" r="2"/>
+
+                        <circle class="dot"
+                                cx="530" cy="329" r="2"/>
+
+                        <circle class="dot"
+                                cx="389" cy="505" r="2"/>
+
+                    </g>
+
+                </svg>
+
+            </section>
+
+        </main>
+
+        <footer>
+            <span>BIO / DIGITAL — CONCEPTO VISUAL</span>
+            <span>01 / 01</span>
+        </footer>
+
+    </div>
+
 </body>
 </html>
