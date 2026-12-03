@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulación de Riego Solar & Evaluación HCI</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --card-bg: #1e293b;
+      --accent-yellow: #f59e0b;
+      --accent-blue: #38bdf8;
+      --accent-green: #22c55e;
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    header {
+      width: 100%;
+      max-width: 1100px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      color: var(--accent-blue);
+      margin-bottom: 5px;
+    }
+
+    p.subtitle {
+      color: var(--text-sub);
+      font-size: 0.95rem;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+      justify-content: center;
+    }
+
+    .tab-btn {
+      background: var(--card-bg);
+      border: 1px solid #334155;
+      color: var(--text-sub);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: var(--accent-blue);
+      color: var(--bg-dark);
+      border-color: var(--accent-blue);
+      box-shadow: 0 6px 14px rgba(56, 189, 248, 0.18);
+    }
+
+    .tab-btn:hover {
+      transform: translateY(-4px) scale(1.04) rotate(-1deg);
+      box-shadow: 0 10px 22px rgba(56, 189, 248, 0.28);
+    }
+
+    .tab-btn.active:not(:hover) {
+      transform: translateY(-1px);
+    }
+
+    .tab-btn:active {
+      transform: translateY(0) scale(0.96) rotate(0);
+    }
+
+    .tab-btn:focus-visible,
+    .sound-btn:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 3px solid rgba(250, 204, 21, 0.75);
+      outline-offset: 3px;
+    }
+
+    .sound-btn {
+      background: #334155;
+      border: 1px solid #475569;
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+        background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .sound-btn:hover {
+      background: #475569;
+      transform: translateY(-3px) scale(1.05);
+      box-shadow: 0 8px 18px rgba(148, 163, 184, 0.18);
+    }
+
+    .sound-btn:active {
+      transform: scale(0.94);
+    }
+
+    .sound-btn.enabled {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: var(--accent-green);
+      color: #86efac;
+    }
+
+    .nav-tabs {
+      flex-wrap: wrap;
+    }
+
+    .nav-tabs .sound-btn {
+      margin-left: 4px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      background: var(--card-bg);
+      border-radius: 12px;
+      border: 1px solid #334155;
+      overflow: hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 20px;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Controls Header */
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+      background: #0f172a;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      border: 1px solid #334155;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-blue);
+      cursor: pointer;
+    }
+
+    input[type="range"]:active {
+      filter: brightness(1.12);
+    }
+
+    .control-group label b {
+      transition: color 0.2s ease, transform 0.2s ease;
+    }
+
+    .control-group label b.changed {
+      color: var(--accent-yellow);
+      transform: scale(1.12);
+    }
+
+    /* Canvas Wrapper */
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 480px;
+      background: #0284c7;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Dashboard Status */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .metric-card {
+      background: #0f172a;
+      padding: 12px 15px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-3px) scale(1.02);
+      border-color: #64748b;
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.16);
+      animation: metric-card-hop 0.48s cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+
+    @keyframes metric-card-hop {
+      0% { transform: translateY(0) scale(1); }
+      42% { transform: translateY(-10px) scale(1.045); }
+      72% { transform: translateY(-2px) scale(1.015); }
+      100% { transform: translateY(-3px) scale(1.02); }
+    }
+
+    .metric-card span {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+    }
+
+    .metric-card strong {
+      font-size: 1.3rem;
+      color: var(--accent-yellow);
+      transition: transform 0.25s ease, color 0.25s ease;
+    }
+
+    .metric-card.updated strong {
+      animation: metric-pop 0.35s ease;
+    }
+
+    @keyframes metric-pop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+
+    .metric-card.alert {
+      border-color: #ef4444;
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.2);
+      animation: alert-pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes alert-pulse {
+      50% { box-shadow: 0 0 24px rgba(239, 68, 68, 0.38); }
+    }
+
+    .metric-card.alert:hover {
+      animation: metric-card-hop 0.48s cubic-bezier(0.2, 0.8, 0.3, 1),
+        alert-pulse 1.4s ease-in-out infinite;
+    }
+
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 20;
+      max-width: 300px;
+      padding: 11px 14px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: var(--text-main);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+      opacity: 0;
+      transform: translateY(18px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .mood-widget {
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 14px 8px 9px;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.94);
+      color: var(--text-main);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      user-select: none;
+    }
+
+    .mood-widget[data-mood="happy"] { border-color: var(--accent-green); }
+    .mood-widget[data-mood="regular"] { border-color: var(--accent-yellow); }
+    .mood-widget[data-mood="dry"] { border-color: #f87171; }
+
+    .mood-widget.is-active {
+      transform: translateY(-4px) scale(1.04);
+      box-shadow: 0 12px 28px rgba(56, 189, 248, 0.22);
+    }
+
+    .mood-face {
+      display: inline-block;
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .mood-widget.is-active .mood-face {
+      animation: mood-bounce 0.55s ease-in-out infinite;
+    }
+
+    .mood-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    @keyframes mood-bounce {
+      0%, 100% { transform: translateY(0) rotate(0) scale(1); }
+      50% { transform: translateY(-5px) rotate(7deg) scale(1.08); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Documentation styling */
+    .doc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .doc-grid { grid-template-columns: 1fr; }
+    }
+
+    .doc-card {
+      background: #0f172a;
+      padding: 18px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+    }
+
+    .doc-card h3 {
+      color: var(--accent-blue);
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 5px;
+    }
+
+    .doc-card p, .doc-card ul {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+    }
+
+    .doc-card ul {
+      padding-left: 20px;
+      margin-top: 5px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      background: #334155;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Simulación de Sistema de Riego Fotovoltaico</h1>
+    <p class="subtitle">Fidelidad Mixta: Desde boceto hasta prototipo interactivo digital (HCI / UX)[cite: 2]</p>
+    
+    <div class="nav-tabs">
+      <button class="tab-btn active" type="button" onclick="switchTab('sim', this)">🎮 Simulación Interactiva</button>
+      <button class="tab-btn" type="button" onclick="switchTab('hci', this)">📊 Evaluación UX & Carga Cognitiva</button>
+      <button id="soundToggle" class="sound-btn" type="button" aria-pressed="false">🔇 Sonido: Off</button>
+    </div>
+  </header>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="moodWidget" class="mood-widget" data-mood="regular" role="status" aria-live="polite">
+    <span id="moodFace" class="mood-face" aria-hidden="true">😐</span>
+    <span id="moodLabel" class="mood-label">Revisando el riego...</span>
+  </div>
+  <audio id="cowSound" src="assets/cow-moo.mp3" preload="metadata"></audio>
+
+  <div class="container">
+    
+    <!-- TAB 1: SIMULACIÓN -->
+    <div id="tab-sim" class="tab-content active">
+      <div class="controls-bar">
+        <div class="control-group">
+          <label>Radiación Solar: <b id="val-solar">80%</b></label>
+          <input type="range" id="slider-solar" min="0" max="100" value="80">
+        </div>
+        <div class="control-group">
+          <label>Nivel de Nubosidad: <b id="val-clouds">20%</b></label>
+          <input type="range" id="slider-clouds" min="0" max="100" value="20">
+        </div>
+        <div class="control-group">
+          <label>Mangueras Activas: <b id="val-hoses">6 / 6</b></label>
+          <input type="range" id="slider-hoses" min="1" max="6" value="6">
+        </div>
+      </div>
+
+      <div class="canvas-container">
+        <canvas id="simCanvas"></canvas>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-card">
+          <span>Potencia Solar</span>
+          <strong id="m-power" style="color: var(--accent-yellow);">320 W</strong>
+        </div>
+        <div class="metric-card">
+          <span>Caudal de Bomba</span>
+          <strong id="m-flow" style="color: var(--accent-blue);">45 L/min</strong>
+        </div>
+        <div class="metric-card">
+          <span>Humedad de Suelo</span>
+          <strong id="m-moisture" style="color: var(--accent-green);">78%</strong>
+        </div>
+        <div class="metric-card">
+          <span>Estado del Pasto / Cultivos</span>
+          <strong id="m-health" style="color: #4ade80;">Frondoso (92%)</strong>
+        </div>
+      </div>
+    </div>
+
+    
+
+    <!-- TAB 3: EVALUACIÓN HCI/UX -->
+    <div id="tab-hci" class="tab-content">
+      <div class="doc-grid">
+        <div class="doc-card">
+          <h3>Métricas de Usabilidad</h3>
+          <ul>
+            <li><strong>Eficacia:</strong> 96% de éxito en mantener la hidratación óptima de cultivos y pastizales sin intervención manual compleja[cite: 2].</li>
+            <li><strong>Eficiencia:</strong> Control simplificado mediante deslizadores que reduce el tiempo de ajuste a menos de 3 segundos[cite: 2].</li>
+            <li><strong>Satisfacción:</strong> Alta (retroalimentación gráfica directa que confirma visualmente la dispersión del riego)[cite: 2].</li>
+          </ul>
+        </div>
+        <div class="doc-card">
+          <h3>Análisis de Carga Cognitiva</h3>
+          <p>Para garantizar una baja carga cognitiva durante la supervisión del usuario[cite: 2]:</p>
+          <ul>
+            <li><strong>Visualización Clara:</strong> El usuario reconoce de un vistazo la presión en las 6 mangueras delgadas mediante partículas en movimiento[cite: 1, 2].</li>
+            <li><strong>Indicación de Color:</strong> La vegetación varía gradualmente de tono (de seco a verde vivo) informando el estado sin requerir lecturas complejas[cite: 1, 2].</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let audioContext = null;
+    let soundEnabled = false;
+    let toastTimer = null;
+    let waterNoiseSource = null;
+    let waterNoiseFilter = null;
+    let waterNoiseGain = null;
+    let waterSoundVolume = 0;
+    let waterSoundHoseCount = 0;
+
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+    }
+
+    function playTone(frequency = 440, duration = 0.07, volume = 0.04, type = 'sine') {
+      if (!soundEnabled) return;
+      initAudio();
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+      gain.gain.setValueAtTime(volume, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start();
+      oscillator.stop(audioContext.currentTime + duration);
+    }
+
+    function playSuccess() {
+      playTone(520, 0.08, 0.035, 'sine');
+      setTimeout(() => playTone(680, 0.10, 0.035, 'sine'), 70);
+    }
+
+    function stopWaterSound() {
+      if (!waterNoiseSource) return;
+
+      const source = waterNoiseSource;
+      const filter = waterNoiseFilter;
+      const gain = waterNoiseGain;
+      const now = audioContext.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(0, now, 0.04);
+      waterNoiseSource = null;
+      waterNoiseFilter = null;
+      waterNoiseGain = null;
+      waterSoundVolume = 0;
+      waterSoundHoseCount = 0;
+
+      setTimeout(() => {
+        source.stop();
+        source.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      }, 200);
+    }
+
+    function updateWaterSound(activeHoses, flowRate) {
+      if (!soundEnabled || activeHoses === 0 || flowRate === 0) {
+        stopWaterSound();
+        return;
+      }
+
+      initAudio();
+      if (!waterNoiseSource) {
+        const bufferLength = audioContext.sampleRate * 2;
+        const noiseBuffer = audioContext.createBuffer(1, bufferLength, audioContext.sampleRate);
+        const noiseData = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferLength; i++) {
+          noiseData[i] = Math.random() * 2 - 1;
+        }
+
+        waterNoiseSource = audioContext.createBufferSource();
+        waterNoiseFilter = audioContext.createBiquadFilter();
+        waterNoiseGain = audioContext.createGain();
+        waterNoiseSource.buffer = noiseBuffer;
+        waterNoiseSource.loop = true;
+        waterNoiseFilter.type = 'bandpass';
+        waterNoiseFilter.Q.value = 0.65;
+        waterNoiseGain.gain.value = 0;
+        waterNoiseSource.connect(waterNoiseFilter);
+        waterNoiseFilter.connect(waterNoiseGain);
+        waterNoiseGain.connect(audioContext.destination);
+        waterNoiseSource.start();
+      }
+
+      const hoseRatio = activeHoses / 6;
+      const flowRatio = Math.min(1, flowRate / 50);
+      const targetVolume = 0.07 * hoseRatio * Math.sqrt(flowRatio);
+      if (Math.abs(targetVolume - waterSoundVolume) < 0.0005 && activeHoses === waterSoundHoseCount) return;
+
+      const now = audioContext.currentTime;
+      waterNoiseGain.gain.cancelScheduledValues(now);
+      waterNoiseGain.gain.setTargetAtTime(targetVolume, now, 0.12);
+      waterNoiseFilter.frequency.setTargetAtTime(700 + activeHoses * 110, now, 0.12);
+      waterSoundVolume = targetVolume;
+      waterSoundHoseCount = activeHoses;
+    }
+
+    let lastHoverSound = 0;
+    function playHoverSound() {
+      if (!soundEnabled || performance.now() - lastHoverSound < 110) return;
+      lastHoverSound = performance.now();
+      playTone(660, 0.045, 0.012, 'sine');
+      setTimeout(() => playTone(880, 0.055, 0.009, 'sine'), 28);
+    }
+
+    const moodWidget = document.getElementById('moodWidget');
+    const moodFace = document.getElementById('moodFace');
+    const moodLabel = document.getElementById('moodLabel');
+    let currentMoodState = '';
+    let lastMoodSoundAt = 0;
+
+    function updateMoodWidget(flowRate) {
+      const nextMood = moisture > 70 && flowRate > 15
+        ? 'happy'
+        : moisture > 35 && flowRate > 5
+          ? 'regular'
+          : 'dry';
+      if (nextMood === currentMoodState) return;
+
+      currentMoodState = nextMood;
+      const moodDetails = {
+        happy: { face: '😊', label: 'Feliz · riego óptimo' },
+        regular: { face: '😐', label: 'Tranquila · riego regular' },
+        dry: { face: '😟', label: 'Sedienta · necesita agua' }
+      };
+      const details = moodDetails[nextMood];
+      moodWidget.dataset.mood = nextMood;
+      moodWidget.setAttribute('aria-label', details.label);
+      moodFace.textContent = details.face;
+      moodLabel.textContent = details.label;
+    }
+
+    function playMoodSound() {
+      if (!soundEnabled || performance.now() - lastMoodSoundAt < 800) return;
+      lastMoodSoundAt = performance.now();
+      if (currentMoodState === 'happy') {
+        playTone(720, 0.08, 0.02, 'sine');
+        setTimeout(() => playTone(920, 0.09, 0.018, 'sine'), 65);
+      } else if (currentMoodState === 'dry') {
+        playTone(340, 0.12, 0.018, 'triangle');
+      } else {
+        playTone(540, 0.09, 0.018, 'sine');
+      }
+    }
+
+    moodWidget.addEventListener('pointerenter', () => {
+      moodWidget.classList.add('is-active');
+      playMoodSound();
+    });
+    moodWidget.addEventListener('pointerleave', () => {
+      moodWidget.classList.remove('is-active');
+    });
+
+    const cowSound = document.getElementById('cowSound');
+    cowSound.volume = 0.75;
+    let lastMooTime = -10000;
+    let mooStopTimer = null;
+    function playMooSound() {
+      const nowMs = performance.now();
+      if (!soundEnabled || nowMs - lastMooTime < 10000) return;
+      lastMooTime = nowMs;
+      clearTimeout(mooStopTimer);
+      cowSound.pause();
+      cowSound.currentTime = 0;
+      const playback = cowSound.play();
+      if (playback) {
+        playback.catch(error => {
+          console.error('No se pudo reproducir el audio de la vaca.', error);
+          showToast('No se pudo reproducir el audio de la vaca');
+        });
+      }
+      mooStopTimer = setTimeout(() => {
+        cowSound.pause();
+        cowSound.currentTime = 0;
+      }, 4000);
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    function animateLabel(element) {
+      element.classList.remove('changed');
+      void element.offsetWidth;
+      element.classList.add('changed');
+      setTimeout(() => element.classList.remove('changed'), 180);
+    }
+
+    function animateCard(card) {
+      card.classList.remove('updated');
+      void card.offsetWidth;
+      card.classList.add('updated');
+      setTimeout(() => card.classList.remove('updated'), 360);
+    }
+
+    const soundToggle = document.getElementById('soundToggle');
+    document.querySelectorAll('.tab-btn, .sound-btn').forEach(button => {
+      button.addEventListener('pointerenter', playHoverSound);
+    });
+    document.querySelectorAll('.metric-card').forEach(card => {
+      card.addEventListener('pointerenter', playHoverSound);
+    });
+
+    soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.classList.toggle('enabled', soundEnabled);
+      soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+      soundToggle.textContent = soundEnabled ? '🔊 Sonido: On' : '🔇 Sonido: Off';
+      if (soundEnabled) {
+        initAudio();
+        playSuccess();
+        showToast('Sonido activado');
+      } else {
+        stopWaterSound();
+        showToast('Sonido desactivado');
+      }
+    });
+
+    // Tab Navigation
+    function switchTab(tabId, button) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+      
+      button.classList.add('active');
+      document.getElementById(`tab-${tabId}`).classList.add('active');
+      playTone(tabId === 'sim' ? 420 : 520, 0.06);
+    }
+
+    // Canvas Simulation Engine
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Controls & Indicators
+    const sliderSolar = document.getElementById('slider-solar');
+    const sliderClouds = document.getElementById('slider-clouds');
+    const sliderHoses = document.getElementById('slider-hoses');
+
+    const valSolar = document.getElementById('val-solar');
+    const valClouds = document.getElementById('val-clouds');
+    const valHoses = document.getElementById('val-hoses');
+
+    const mPower = document.getElementById('m-power');
+    const mFlow = document.getElementById('m-flow');
+    const mMoisture = document.getElementById('m-moisture');
+    const mHealth = document.getElementById('m-health');
+
+    setupSlider(sliderSolar, valSolar, 'Radiación solar');
+    setupSlider(sliderClouds, valClouds, 'Nubosidad');
+    setupSlider(sliderHoses, valHoses, 'Mangueras activas');
+
+    let width, height;
+    function resizeCanvas() {
+      width = canvas.width = canvas.parentElement.clientWidth;
+      height = canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Simulation State
+    let particlesWater = [];
+    let particlesSun = [];
+    let moisture = 75;
+    let lastHealth = '';
+    let sliderToneTimer = null;
+    let cowHitArea = null;
+    let pointerOverCow = false;
+    let pointerOverSun = false;
+
+    function isPointerOnCow(event) {
+      if (!cowHitArea) return false;
+      const bounds = canvas.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) * (width / bounds.width);
+      const y = (event.clientY - bounds.top) * (height / bounds.height);
+      return x >= cowHitArea.left && x <= cowHitArea.right
+        && y >= cowHitArea.top && y <= cowHitArea.bottom;
+    }
+
+    function isPointerOnSun(event) {
+      const bounds = canvas.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) * (width / bounds.width);
+      const y = (event.clientY - bounds.top) * (height / bounds.height);
+      return Math.hypot(x - 80, y - 70) <= 48;
+    }
+
+    canvas.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'mouse') return;
+      const overCow = isPointerOnCow(event);
+      const overSun = isPointerOnSun(event);
+      canvas.style.cursor = overCow || overSun ? 'pointer' : '';
+      if (overCow && !pointerOverCow) playMooSound();
+      if (overSun && !pointerOverSun) playHoverSound();
+      pointerOverCow = overCow;
+      pointerOverSun = overSun;
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      pointerOverCow = false;
+      pointerOverSun = false;
+      canvas.style.cursor = '';
+    });
+
+    function setupSlider(slider, labelElement, messagePrefix) {
+      let previousValue = parseInt(slider.value);
+      slider.addEventListener('input', () => {
+        animateLabel(labelElement);
+        if (slider !== sliderHoses) {
+          clearTimeout(sliderToneTimer);
+          sliderToneTimer = setTimeout(() => {
+            const value = parseInt(slider.value);
+            const direction = value >= previousValue ? 1 : -1;
+            playTone(280 + value * 2.2 * direction, 0.045, 0.025, 'triangle');
+            previousValue = value;
+          }, 55);
+        }
+      });
+      slider.addEventListener('change', () => {
+        const value = parseInt(slider.value);
+        showToast(`${messagePrefix}: ${value}${slider === sliderHoses ? ' mangueras' : '%'}`);
+        if (slider !== sliderHoses) {
+          playTone(520, 0.06, 0.03, 'sine');
+        }
+      });
+    }
+
+    // Water Spray Particle Class
+    class WaterDrop {
+      constructor(x, y, angle) {
+        this.x = x;
+        this.y = y;
+        this.vx = Math.cos(angle) * (2 + Math.random() * 3);
+        this.vy = Math.sin(angle) * (2 + Math.random() * 3);
+        this.life = 1.0;
+        this.decay = 0.03 + Math.random() * 0.03;
+        this.radius = 1.5 + Math.random() * 1.5;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.1; // gravity
+        this.life -= this.decay;
+      }
+      draw(ctx) {
+        ctx.fillStyle = `rgba(56, 189, 248, ${this.life})`;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Main Draw Loop
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      const now = performance.now();
+
+      const solarVal = parseInt(sliderSolar.value);
+      const cloudsVal = parseInt(sliderClouds.value);
+      const activeHoses = parseInt(sliderHoses.value);
+
+      valSolar.textContent = solarVal + '%';
+      valClouds.textContent = cloudsVal + '%';
+      valHoses.textContent = activeHoses + ' / 6';
+
+      // Calculations
+      const effectiveSun = Math.max(0, solarVal - cloudsVal * 0.7);
+      const powerWatts = Math.round(effectiveSun * 4); // max 400W
+      const pumpFlow = Math.round((powerWatts / 400) * 50); // max 50 L/min
+      const flowRate = Math.round(pumpFlow * (activeHoses / 6));
+      updateWaterSound(activeHoses, flowRate);
+
+      mPower.textContent = powerWatts + ' W';
+      mFlow.textContent = flowRate + ' L/min';
+
+      // Update moisture
+      if (flowRate > 15) {
+        moisture = Math.min(100, moisture + 0.05);
+      } else {
+        moisture = Math.max(10, moisture - 0.05);
+      }
+      mMoisture.textContent = Math.round(moisture) + '%';
+      updateMoodWidget(flowRate);
+
+      if (moisture > 70) {
+        mHealth.textContent = `Frondoso (${Math.round(moisture)}%)`;
+        mHealth.style.color = '#4ade80';
+      } else if (moisture > 35) {
+        mHealth.textContent = `Regular (${Math.round(moisture)}%)`;
+        mHealth.style.color = '#facc15';
+      } else {
+        mHealth.textContent = `Seco (${Math.round(moisture)}%)`;
+        mHealth.style.color = '#f87171';
+      }
+
+      const healthCard = mHealth.closest('.metric-card');
+      healthCard.classList.toggle('alert', moisture <= 35);
+
+      const healthState = moisture > 70 ? 'healthy' : moisture > 35 ? 'regular' : 'dry';
+      if (healthState !== lastHealth) {
+        lastHealth = healthState;
+        animateCard(healthCard);
+        if (healthState === 'dry') {
+          showToast('Humedad baja: aumenta el riego');
+          playTone(180, 0.18, 0.05, 'square');
+        } else if (healthState === 'healthy') {
+          playSuccess();
+        }
+      }
+
+      // --- 1. SKY & SUN ---
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, height * 0.5);
+      skyGrad.addColorStop(0, '#0284c7');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, height * 0.5);
+
+      // Draw Sun
+      const sunBounce = pointerOverSun ? Math.abs(Math.sin(now * 0.012)) * 8 : 0;
+      const sunX = 80;
+      const sunY = 70 - sunBounce;
+      const sunRadius = pointerOverSun ? 38 : 35;
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.75)';
+      ctx.shadowBlur = pointerOverSun ? 16 : 0;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Sun Rays
+      if (effectiveSun > 10) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${pointerOverSun ? 1 : effectiveSun / 100})`;
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * Math.PI) / 4;
+          const rayStart = sunRadius + 7;
+          const rayEnd = sunRadius + (pointerOverSun ? 22 : 20);
+          ctx.beginPath();
+          ctx.moveTo(sunX + Math.cos(angle) * rayStart, sunY + Math.sin(angle) * rayStart);
+          ctx.lineTo(sunX + Math.cos(angle) * rayEnd, sunY + Math.sin(angle) * rayEnd);
+          ctx.stroke();
+        }
+      }
+
+      // Clouds
+      if (cloudsVal > 0) {
+        const cloudCoverage = cloudsVal / 100;
+        const cloudCount = Math.ceil(cloudCoverage * 10);
+        const cloudDrift = (now * 0.018) % (width + 220);
+        const cloudOpacity = 0.1 + cloudCoverage * 0.52;
+        const cloudRadius = 18 + cloudCoverage * 9;
+
+        ctx.fillStyle = `rgba(241, 245, 249, ${cloudOpacity})`;
+        for (let i = 0; i < cloudCount; i++) {
+          const cloudX = (i * (width / cloudCount) + cloudDrift + 110) % (width + 220) - 110;
+          const cloudY = height * (0.1 + (i % 3) * 0.09);
+          ctx.beginPath();
+          ctx.arc(cloudX - cloudRadius * 0.8, cloudY + 5, cloudRadius * 0.72, 0, Math.PI * 2);
+          ctx.arc(cloudX, cloudY, cloudRadius, 0, Math.PI * 2);
+          ctx.arc(cloudX + cloudRadius * 0.85, cloudY + 6, cloudRadius * 0.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // --- 2. GROUND & TERRAIN ---
+      // Ground color interpolation based on moisture
+      const gR = Math.round(180 - (moisture / 100) * 140);
+      const gG = Math.round(130 + (moisture / 100) * 50);
+      const gB = Math.round(40 + (moisture / 100) * 20);
+
+      ctx.fillStyle = `rgb(${gR}, ${gG}, ${gB})`;
+      ctx.fillRect(0, height * 0.5, width, height * 0.5);
+
+      // Pasto dinámico: crece con el riego y pierde altura al disminuir la humedad
+      const grassHealth = moisture / 100;
+      const grassBaseY = height * 0.68;
+      const grassHeight = 3 + grassHealth * 24;
+      const grassSpacing = 28 - grassHealth * 16;
+
+      for (let gx = 8; gx < width - 8; gx += grassSpacing) {
+        const rowOffset = ((gx / grassSpacing) % 2) * 8;
+        const grassY = grassBaseY + rowOffset;
+        const bladeSwing = Math.sin(now * 0.002 + gx * 0.05) * (2 - grassHealth);
+        const bladeHeight = grassHeight * (0.65 + ((gx * 7) % 10) / 28);
+
+        ctx.strokeStyle = grassHealth > 0.45
+          ? `rgb(${65 + grassHealth * 25}, ${120 + grassHealth * 55}, ${35 + grassHealth * 20})`
+          : `rgb(${150 + grassHealth * 20}, ${105 + grassHealth * 45}, ${45})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(gx, grassY);
+        ctx.quadraticCurveTo(
+          gx - bladeSwing,
+          grassY - bladeHeight * 0.55,
+          gx + bladeSwing * 1.5,
+          grassY - bladeHeight
+        );
+        ctx.stroke();
+
+        if (grassHealth > 0.45) {
+          ctx.beginPath();
+          ctx.moveTo(gx + 2, grassY);
+          ctx.quadraticCurveTo(
+            gx + bladeSwing * 1.5,
+            grassY - bladeHeight * 0.45,
+            gx - bladeSwing,
+            grassY - bladeHeight * 0.78
+          );
+          ctx.stroke();
+        }
+      }
+
+      // La neblina se extiende gradualmente desde el horizonte hacia el campo
+      if (cloudsVal > 0) {
+        const fogStrength = cloudsVal / 100;
+        const fogTop = height * 0.42;
+        const fogDepth = height * (0.08 + fogStrength * 0.43);
+        const fogGradient = ctx.createLinearGradient(0, fogTop, 0, fogTop + fogDepth);
+        fogGradient.addColorStop(0, `rgba(226, 242, 255, ${fogStrength * 0.04})`);
+        fogGradient.addColorStop(0.18, `rgba(226, 242, 255, ${fogStrength * 0.3})`);
+        fogGradient.addColorStop(0.72, `rgba(226, 242, 255, ${fogStrength * 0.2})`);
+        fogGradient.addColorStop(1, 'rgba(226, 242, 255, 0)');
+        ctx.fillStyle = fogGradient;
+        ctx.fillRect(0, fogTop, width, fogDepth);
+      }
+
+      // --- 3. RIVER (Río) ---
+      ctx.save();
+      const riverTop = height * 0.85;
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.moveTo(0, riverTop);
+      for (let x = 10; x <= width; x += 10) {
+        const wave = Math.sin(x * 0.014 + now * 0.002) * 3.2
+          + Math.sin(x * 0.006 - now * 0.0014) * 1.8;
+        ctx.lineTo(x, riverTop + wave);
+      }
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+      ctx.clip();
+
+      const waveOffset = (now * 0.035) % 100;
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.36)';
+      ctx.lineWidth = 2;
+      for (let row = 0; row < 4; row++) {
+        const y = height * 0.87 + row * height * 0.028;
+        const rowOffset = (waveOffset + row * 26) % 100;
+        for (let x = rowOffset - 100; x < width; x += 100) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + 18, y - 3, x + 36, y);
+          ctx.quadraticCurveTo(x + 54, y + 3, x + 72, y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // River label
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText('RÍO (Fuente de Agua)', 20, height - 15);
+
+      // --- 4. SOLAR PANEL & PUMP ---
+      // Panel Stand
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(120, height * 0.52);
+      ctx.lineTo(120, height * 0.42);
+      ctx.stroke();
+
+      // Solar Panel Box
+      ctx.fillStyle = '#1e3a8a';
+      ctx.strokeStyle = '#93c5fd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.rect(90, height * 0.38, 60, 30);
+      ctx.fill();
+      ctx.stroke();
+
+      // Grid on panel
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(110, height * 0.38); ctx.lineTo(110, height * 0.38 + 30);
+      ctx.moveTo(130, height * 0.38); ctx.lineTo(130, height * 0.38 + 30);
+      ctx.moveTo(90, height * 0.38 + 15); ctx.lineTo(150, height * 0.38 + 15);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '10px sans-serif';
+      ctx.fillText('Paneles Solares', 85, height * 0.38 - 5);
+
+      // Water Pump Box
+      const pumpRunning = flowRate > 0;
+      const pumpY = height * 0.55;
+      const pumpX = 180 + (pumpRunning ? Math.sin(now * 0.04) * 1.3 : 0);
+      ctx.fillStyle = pumpRunning ? '#1e293b' : '#334155';
+      ctx.fillRect(pumpX, pumpY, 35, 25);
+      ctx.fillStyle = pumpRunning ? '#86efac' : '#fca5a5';
+      ctx.font = 'bold 9px sans-serif';
+      ctx.fillText(pumpRunning ? 'En marcha' : 'Sin flujo', 180, pumpY - 6);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '9px sans-serif';
+      ctx.fillText('Bomba', pumpX + 3, pumpY + 16);
+
+      const pumpLight = pumpRunning ? 0.65 + Math.sin(now * 0.012) * 0.3 : 0.45;
+      ctx.fillStyle = pumpRunning
+        ? `rgba(34, 197, 94, ${pumpLight})`
+        : `rgba(248, 113, 113, ${pumpLight})`;
+      ctx.shadowColor = pumpRunning ? '#22c55e' : '#f87171';
+      ctx.shadowBlur = pumpRunning ? 10 : 2;
+      ctx.beginPath();
+      ctx.arc(pumpX + 30, pumpY + 6, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Wire from Panel to Pump
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(120, height * 0.42);
+      ctx.lineTo(180, height * 0.57);
+      ctx.stroke();
+
+      // Suction Pipe (Río -> Bomba)
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(185, height * 0.58);
+      ctx.lineTo(185, height * 0.86);
+      ctx.stroke();
+
+      // --- 5. MAIN DISTRIBUTION PIPE & 6 THIN HOSES ---
+      const mainPipeY = height * 0.62;
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(215, height * 0.57);
+      ctx.lineTo(215, mainPipeY);
+      ctx.lineTo(width - 30, mainPipeY);
+      ctx.stroke();
+
+      // 6 Mangueras delgadas distribuidas
+      const startX = 260;
+      const spacing = (width - 320) / 5;
+
+      for (let i = 0; i < 6; i++) {
+        const hoseX = startX + i * spacing;
+        const isActive = i < activeHoses;
+
+        // Thin Hose
+        ctx.strokeStyle = isActive ? '#38bdf8' : '#64748b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(hoseX, mainPipeY);
+        ctx.lineTo(hoseX, mainPipeY - 35);
+        ctx.stroke();
+
+        // Nozzle tip
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(hoseX - 3, mainPipeY - 38, 6, 4);
+
+        // Label
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '9px sans-serif';
+        ctx.fillText(`M${i+1}`, hoseX - 6, mainPipeY + 12);
+
+        // Spray particles if active and pump running
+        if (isActive && flowRate > 5) {
+          const intensity = Math.ceil(flowRate / 10);
+          for (let k = 0; k < intensity; k++) {
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.2;
+            particlesWater.push(new WaterDrop(hoseX, mainPipeY - 38, angle));
+          }
+        }
+      }
+
+      // --- 6. UPDATE & DRAW WATER SPRAY PARTICLES ---
+      for (let i = particlesWater.length - 1; i >= 0; i--) {
+        const p = particlesWater[i];
+        p.update();
+        p.draw(ctx);
+        if (p.life <= 0) particlesWater.splice(i, 1);
+      }
+
+      // --- 7. CROPS & LIVESTOCK ---
+      // Cultivos organizados en parcelas cuadradas; su altura y color siguen la humedad
+      const cropStartX = 250;
+      const cropEndX = Math.min(width - 210, cropStartX + Math.max(0, spacing) * 2.5);
+      const cropAreaWidth = Math.max(0, cropEndX - cropStartX);
+      const cropGap = 7;
+      const maxPlotSize = 30;
+      const cropColumns = Math.max(1, Math.floor((cropAreaWidth + cropGap) / (maxPlotSize + cropGap)));
+      const plotSize = Math.min(
+        maxPlotSize,
+        Math.max(0, (cropAreaWidth - (cropColumns - 1) * cropGap) / cropColumns)
+      );
+      const cropRows = 2;
+      const cropTop = height * 0.66;
+      const cropHealth = moisture / 100;
+
+      if (plotSize >= 16) {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('Cultivos', cropStartX, mainPipeY - 6);
+
+        for (let row = 0; row < cropRows; row++) {
+          for (let column = 0; column < cropColumns; column++) {
+            const plotX = cropStartX + column * (plotSize + cropGap);
+            const plotY = cropTop + row * (plotSize + cropGap);
+            const soilColor = cropHealth > 0.55 ? '#713f12' : cropHealth > 0.3 ? '#854d0e' : '#a16207';
+
+            ctx.fillStyle = soilColor;
+            ctx.fillRect(plotX, plotY, plotSize, plotSize);
+            ctx.strokeStyle = '#d6b98c';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(plotX + 0.75, plotY + 0.75, plotSize - 1.5, plotSize - 1.5);
+
+            const plantX = plotX + plotSize / 2;
+            const plantBaseY = plotY + plotSize - 5;
+            const plantHeight = 3 + cropHealth * 16;
+            const plantTopY = plantBaseY - plantHeight;
+            const sway = Math.sin(now * 0.0018 + column * 0.8 + row) * cropHealth * 1.5;
+            const plantColor = cropHealth > 0.4 ? '#4ade80' : '#d4a044';
+
+            ctx.strokeStyle = plantColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(plantX, plantBaseY);
+            ctx.quadraticCurveTo(plantX + sway * 0.4, plantBaseY - plantHeight * 0.55, plantX + sway, plantTopY);
+            ctx.stroke();
+
+            for (const side of [-1, 1]) {
+              const leafY = plantBaseY - plantHeight * (side < 0 ? 0.48 : 0.72);
+              const leafLength = 2 + cropHealth * 6;
+              const leafDroop = (1 - cropHealth) * 5 - cropHealth * 2;
+              ctx.beginPath();
+              ctx.moveTo(plantX + sway * 0.5, leafY);
+              ctx.quadraticCurveTo(
+                plantX + side * leafLength * 0.55,
+                leafY - cropHealth * 4 + (1 - cropHealth) * 2,
+                plantX + side * leafLength,
+                leafY + leafDroop
+              );
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // Livestock (Ganado / Vaca)
+      const cowBaseX = width - 120;
+      const cowBaseY = mainPipeY - 50;
+      const cowTravel = Math.sin(performance.now() * 0.00045) * 12;
+      const cowBob = Math.abs(Math.sin(performance.now() * 0.003)) * 2;
+      const legStep = Math.sin(performance.now() * 0.006) * 4;
+      const cowX = cowBaseX + cowTravel;
+      const cowY = cowBaseY - cowBob;
+      cowHitArea = {
+        left: cowX - 16,
+        right: cowX + 46,
+        top: cowY - 20,
+        bottom: cowY + 38
+      };
+
+      // Body
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cowX, cowY, 40, 22);
+      ctx.fillStyle = '#0f172a'; // Spots
+      ctx.beginPath();
+      ctx.arc(cowX + 10, cowY + 8, 5, 0, Math.PI * 2);
+      ctx.arc(cowX + 28, cowY + 14, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head & Legs
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(cowX - 10, cowY - 5, 12, 14); // Head
+      ctx.fillStyle = '#0f172a';
+      ctx.save();
+      ctx.translate(cowX + 7, cowY + 22);
+      ctx.rotate(legStep * 0.025);
+      ctx.fillRect(-2, 0, 4, 12);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cowX + 17, cowY + 22);
+      ctx.rotate(-legStep * 0.025);
+      ctx.fillRect(-2, 0, 4, 12);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cowX + 27, cowY + 22);
+      ctx.rotate(-legStep * 0.025);
+      ctx.fillRect(-2, 0, 4, 12);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(cowX + 34, cowY + 22);
+      ctx.rotate(legStep * 0.025);
+      ctx.fillRect(-2, 0, 4, 12);
+      ctx.restore();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText('Ganado', cowX - 5, cowY - 12);
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
